@@ -500,15 +500,16 @@ export default function HomePage() {
             </div>
             <div className="rounded-3xl overflow-hidden border border-forest/15 h-72 bg-sand shadow-card relative">
               <iframe
-                title="Jaunpur Soul Location Map — Miriyagaon, Nainbagh"
-                src="https://www.openstreetmap.org/export/embed.html?bbox=77.98%2C30.55%2C78.11%2C30.65&layer=mapnik&marker=30.5999%2C78.0432"
+                title="Jaunpur Soul Exact Location Map — Miriya Gaon"
+                src="https://maps.google.com/maps?q=30.594770,78.050050&t=&z=16&ie=UTF8&iwloc=&output=embed"
                 className="w-full h-full border-0"
                 loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
               />
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
               <a
-                href="https://www.google.com/maps/search/?api=1&query=30.5999,78.0432"
+                href="https://maps.app.goo.gl/hUWeDbn2kE6W8WcE7"
                 target="_blank"
                 rel="noreferrer"
                 className="btn-outline !py-2.5 !px-5"

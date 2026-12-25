@@ -91,6 +91,48 @@ async function getDashboardStats(req, res, next) {
   }
 }
 
+async function listAuditLogs(req, res, next) {
+  try {
+    const { category = 'ALL', page = 1, limit = 15 } = req.query;
+    const take = Math.min(50, Math.max(1, Number(limit) || 15));
+    const pageNum = Math.max(1, Number(page) || 1);
+    const skip = (pageNum - 1) * take;
+
+    const categoryMap = {
+      BOOKINGS: { entityType: { in: ['RoomBooking', 'ExperienceBooking'] } },
+      PAYMENTS: { entityType: { in: ['Payment', 'Refund', 'Invoice'] } },
+      TREKS: { entityType: { in: ['Trek', 'TrekDate', 'TrekBooking'] } },
+      MEDIA: { entityType: { in: ['SiteBanner', 'SiteVideo', 'RoomImage', 'Experience', 'GalleryImage'] } },
+      STAFF: { entityType: { in: ['User'] } },
+    };
+
+    const where = category !== 'ALL' && categoryMap[category] ? categoryMap[category] : {};
+
+    const [logs, total] = await Promise.all([
+      prisma.auditLog.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take,
+        include: { user: { select: { fullName: true } } },
+      }),
+      prisma.auditLog.count({ where }),
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        logs,
+        total,
+        page: pageNum,
+        totalPages: Math.max(1, Math.ceil(total / take)),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // CUSTOMER MANAGEMENT
 async function listCustomers(req, res, next) {
   try {
@@ -396,6 +438,7 @@ async function updateSettings(req, res, next) {
 
 module.exports = {
   getDashboardStats,
+  listAuditLogs,
   listCustomers,
   getCustomerDetail,
   toggleUserStatus,

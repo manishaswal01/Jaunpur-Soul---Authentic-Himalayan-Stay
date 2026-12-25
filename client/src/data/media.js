@@ -31,13 +31,20 @@ const LEGACY_MAP = {
   '8.14.53 PM': MEDIA.terracedFarm,
 };
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+const UPLOAD_ORIGIN = API_BASE.startsWith('http') ? API_BASE.replace(/\/api\/?$/, '') : '';
+
 /**
  * Maps legacy WhatsApp filenames or missing paths to real bundled photos in /images/*.jpg.
+ * In production with a separate backend origin, prefixes /uploads/ URLs with that origin.
  */
 export function resolveMediaUrl(url, fallback = MEDIA.hero) {
   if (!url || typeof url !== 'string') return fallback;
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
     return url;
+  }
+  if (url.startsWith('/uploads/') && UPLOAD_ORIGIN) {
+    return `${UPLOAD_ORIGIN}${url}`;
   }
   if (url.includes('WhatsApp Image')) {
     for (const [token, mapped] of Object.entries(LEGACY_MAP)) {

@@ -124,6 +124,7 @@ router.get('/invoices/:id/pdf', authenticate, paymentCtrl.downloadInvoicePdf);
 // ADMIN DASHBOARD, CUSTOMERS, STAFF, FINANCE, SETTINGS
 // ========================
 router.get('/admin/dashboard', authenticate, requirePermission('dashboard:view'), adminCtrl.getDashboardStats);
+router.get('/admin/audit-logs', authenticate, requirePermission('dashboard:view'), adminCtrl.listAuditLogs);
 router.get('/admin/customers', authenticate, requirePermission('customers:manage'), adminCtrl.listCustomers);
 router.get('/admin/customers/:id', authenticate, requirePermission('customers:manage'), adminCtrl.getCustomerDetail);
 router.patch('/admin/customers/:id/toggle', authenticate, requirePermission('customers:manage'), adminCtrl.toggleUserStatus);

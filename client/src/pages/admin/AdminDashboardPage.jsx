@@ -4,13 +4,28 @@ import { IndianRupee, CalendarCheck, BedDouble, Compass, Clock, CheckCircle2, Lo
 import api from '../../services/api';
 import { AnimatedCounter, StatusBadge, LoadingSpinner } from '../../components/common/MotionPrimitives';
 
+const AUDIT_CATEGORIES = ['ALL', 'BOOKINGS', 'PAYMENTS', 'TREKS', 'MEDIA', 'STAFF'];
+
 export default function AdminDashboardPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [auditCat, setAuditCat] = useState('ALL');
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditData, setAuditData] = useState({ logs: [], total: 0, totalPages: 1 });
+  const [auditLoading, setAuditLoading] = useState(false);
 
   useEffect(() => {
     api.get('/admin/dashboard').then((res) => setData(res.data.data)).finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    setAuditLoading(true);
+    api
+      .get('/admin/audit-logs', { params: { category: auditCat, page: auditPage, limit: 10 } })
+      .then((res) => setAuditData(res.data.data))
+      .catch(() => {})
+      .finally(() => setAuditLoading(false));
+  }, [auditCat, auditPage]);
 
   if (loading || !data) return <LoadingSpinner label="Loading live analytics..." />;
 
@@ -74,19 +89,74 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl p-6 border border-forest/10 shadow-card">
-          <h2 className="font-display text-xl font-bold text-forest mb-4">Recent Audit Activities</h2>
-          <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-            {recentActivities.map((act) => (
-              <div key={act.id} className="text-xs border-b border-forest/10 pb-2.5">
-                <p className="font-semibold text-forest">{act.action.replace(/_/g, ' ')}</p>
-                <p className="text-charcoal-muted">
-                  {act.user?.fullName || 'Guest / System'} • {new Date(act.createdAt).toLocaleString('en-IN')}
-                </p>
-              </div>
-            ))}
-            {recentActivities.length === 0 && <p className="text-xs text-charcoal-muted">No recent activities.</p>}
+        <div className="lg:col-span-4 bg-white rounded-2xl p-6 border border-forest/10 shadow-card flex flex-col">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="font-display text-xl font-bold text-forest">Audit Activities</h2>
+            <span className="text-[11px] font-bold text-gold-dark bg-gold/15 px-2.5 py-0.5 rounded-full">
+              {auditData.total} total
+            </span>
           </div>
+
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            {AUDIT_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => {
+                  setAuditCat(cat);
+                  setAuditPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition ${
+                  auditCat === cat ? 'bg-forest text-ivory' : 'bg-ivory text-forest hover:bg-sand'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1 flex-1">
+            {auditLoading ? (
+              <p className="text-xs text-charcoal-muted py-6 text-center">Loading...</p>
+            ) : auditData.logs.length > 0 ? (
+              auditData.logs.map((act) => (
+                <div key={act.id} className="text-xs border-b border-forest/10 pb-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold text-forest">{act.action.replace(/_/g, ' ')}</p>
+                    <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-sand text-forest shrink-0">
+                      {act.entityType}
+                    </span>
+                  </div>
+                  <p className="text-charcoal-muted text-[11px]">
+                    {act.user?.fullName || 'Guest / System'} • {new Date(act.createdAt).toLocaleString('en-IN')}
+                  </p>
+                </div>
+              ))
+            ) : (
+              <p className="text-xs text-charcoal-muted py-6 text-center">Is category mein koi activity nahi hai.</p>
+            )}
+          </div>
+
+          {auditData.totalPages > 1 && (
+            <div className="flex items-center justify-between pt-3 mt-2 border-t border-forest/10 text-[11px]">
+              <button
+                disabled={auditPage <= 1}
+                onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded-lg border border-forest/20 font-semibold text-forest disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <span className="text-charcoal-muted">
+                Page {auditPage} / {auditData.totalPages}
+              </span>
+              <button
+                disabled={auditPage >= auditData.totalPages}
+                onClick={() => setAuditPage((p) => Math.min(auditData.totalPages, p + 1))}
+                className="px-2.5 py-1 rounded-lg border border-forest/20 font-semibold text-forest disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

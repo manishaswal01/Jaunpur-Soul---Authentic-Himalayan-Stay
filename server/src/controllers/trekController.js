@@ -446,6 +446,14 @@ async function updateTrekBookingStatus(req, res, next) {
       emailTemplates.bookingCancelled(updated.contactEmail, updated.contactName, updated.bookingCode, updated.cancellationReason, updated.userId).catch(() => {});
     }
 
+    await logAudit({
+      userId: req.user.id,
+      action: `TREK_BOOKING_${status || 'UPDATED'}`,
+      entityType: 'TrekBooking',
+      entityId: id,
+      details: { status },
+    });
+
     res.json({ success: true, message: 'Trek booking status updated', data: updated });
   } catch (err) {
     next(err);

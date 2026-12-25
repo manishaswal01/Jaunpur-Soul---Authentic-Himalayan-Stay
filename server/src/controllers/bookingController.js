@@ -320,7 +320,10 @@ async function requestCancellation(req, res, next) {
     const { reason } = req.body;
     const booking = await prisma.roomBooking.findUnique({ where: { id } });
     if (!booking) throw new AppError('Booking not found', 404);
-    if (req.user.role === 'CUSTOMER' && booking.userId !== req.user.id && booking.guestEmail !== req.user.email) {
+    const canManageBookings =
+      req.user.role === 'SUPER_ADMIN' || req.user.permissions?.includes('bookings:manage');
+    const isOwner = booking.userId === req.user.id || booking.guestEmail === req.user.email;
+    if (!canManageBookings && !isOwner) {
       throw new AppError('Access denied', 403);
     }
     if (['CHECKED_IN', 'CHECKED_OUT', 'CANCELLED'].includes(booking.status)) {

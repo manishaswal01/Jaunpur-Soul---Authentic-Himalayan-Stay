@@ -37,7 +37,8 @@ app.use(
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-if (env.nodeEnv !== 'test') {
+// Request logging silenced to keep server terminal clean
+if (process.env.LOG_REQUESTS === 'true') {
   app.use(morgan('dev'));
 }
 

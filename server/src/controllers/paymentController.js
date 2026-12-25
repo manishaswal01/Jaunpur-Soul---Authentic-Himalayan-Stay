@@ -79,6 +79,9 @@ async function verifyPayment(req, res, next) {
       },
     });
     if (!payment) throw new AppError('Payment record not found', 404);
+    if (payment.status === 'PAID') {
+      return res.json({ success: true, message: 'Payment already verified', data: payment });
+    }
 
     let effectivePaymentId = razorpay_payment_id;
     let effectiveSignature = razorpay_signature;
@@ -291,12 +294,16 @@ async function downloadInvoicePdf(req, res, next) {
     });
     if (!invoice) throw new AppError('Invoice not found', 404);
 
-    if (req.user.role === 'CUSTOMER') {
-      const isOwner =
-        invoice.customerEmail === req.user.email ||
-        invoice.roomBooking?.userId === req.user.id ||
-        invoice.trekBooking?.userId === req.user.id;
-      if (!isOwner) throw new AppError('Access denied', 403);
+    const canManageBilling =
+      req.user.role === 'SUPER_ADMIN' ||
+      req.user.permissions?.includes('bookings:manage') ||
+      req.user.permissions?.includes('finance:manage');
+    const isOwner =
+      invoice.customerEmail === req.user.email ||
+      invoice.roomBooking?.userId === req.user.id ||
+      invoice.trekBooking?.userId === req.user.id;
+    if (!canManageBilling && !isOwner) {
+      throw new AppError('Access denied', 403);
     }
 
     const buffer = await generateInvoicePdfBuffer(id);

@@ -15,16 +15,30 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let refreshPromise = null;
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && !original._retry && !original.url?.includes('/auth/login')) {
+    if (
+      error.response?.status === 401 &&
+      !original._retry &&
+      !original.url?.includes('/auth/login') &&
+      !original.url?.includes('/auth/refresh')
+    ) {
       original._retry = true;
       const refreshToken = localStorage.getItem('js_refresh_token');
       if (refreshToken) {
         try {
-          const { data } = await axios.post(`${API_BASE}/auth/refresh`, { refreshToken });
+          if (!refreshPromise) {
+            refreshPromise = axios
+              .post(`${API_BASE}/auth/refresh`, { refreshToken })
+              .finally(() => {
+                refreshPromise = null;
+              });
+          }
+          const { data } = await refreshPromise;
           const newAccess = data.data.accessToken;
           localStorage.setItem('js_access_token', newAccess);
           original.headers.Authorization = `Bearer ${newAccess}`;

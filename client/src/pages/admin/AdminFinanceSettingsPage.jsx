@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { Download, Plus, Trash2, CheckCircle2, Phone, MessageCircle, Check, X } from 'lucide-react';
 import api, { downloadProtectedFile } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
@@ -159,10 +159,16 @@ export function AdminInquiriesReviewsPage() {
         <div className="p-5 border-b border-forest/10 font-display text-xl font-bold text-forest">Quick Inquiries ({inquiries.length})</div>
         <table className="w-full text-left text-xs sm:text-sm">
           <thead className="bg-ivory uppercase text-xs text-forest">
-            <tr><th className="p-4">Guest</th><th className="p-4">Interest</th><th className="p-4">Message</th><th className="p-4">Status</th></tr>
+            <tr><th className="p-4">Guest</th><th className="p-4">Interest</th><th className="p-4">Message</th><th className="p-4">Status</th><th className="p-4">Quick Actions</th></tr>
           </thead>
           <tbody className="divide-y divide-forest/10">
-            {inquiries.map((inq) => (
+            {inquiries.map((inq) => {
+              const cleanPhone = String(inq.phone || '').replace(/[^\d]/g, '');
+              const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+              const waText = encodeURIComponent(
+                `Namaste ${inq.fullName}! Thank you for your ${inq.experienceType} inquiry at JAUNPUR SOUL. How can we help confirm your dates?`
+              );
+              return (
               <tr key={inq.id}>
                 <td className="p-4"><strong>{inq.fullName}</strong><br /><span className="text-xs text-charcoal-muted">{inq.phone} {inq.email}</span></td>
                 <td className="p-4 text-xs">{inq.experienceType}</td>
@@ -179,8 +185,55 @@ export function AdminInquiriesReviewsPage() {
                     {['NEW', 'CONTACTED', 'CONVERTED', 'CLOSED'].map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </td>
+                <td className="p-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {inq.phone && (
+                      <a
+                        href={`tel:${inq.phone}`}
+                        title="Call Guest"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-forest/10 text-forest hover:bg-forest hover:text-ivory text-[11px] font-semibold transition"
+                      >
+                        <Phone className="w-3.5 h-3.5" /> Call
+                      </a>
+                    )}
+                    {waPhone && (
+                      <a
+                        href={`https://wa.me/${waPhone}?text=${waText}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Chat on WhatsApp"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#25D366]/15 text-[#128C7E] hover:bg-[#25D366] hover:text-white text-[11px] font-semibold transition"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                      </a>
+                    )}
+                    {inq.status !== 'CONVERTED' && (
+                      <button
+                        onClick={async () => {
+                          await api.patch(`/inquiries/${inq.id}`, { status: 'CONVERTED' });
+                          load();
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-[11px] font-semibold transition"
+                      >
+                        <Check className="w-3.5 h-3.5" /> Accept
+                      </button>
+                    )}
+                    {inq.status !== 'CLOSED' && (
+                      <button
+                        onClick={async () => {
+                          await api.patch(`/inquiries/${inq.id}`, { status: 'CLOSED' });
+                          load();
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold transition"
+                      >
+                        <X className="w-3.5 h-3.5" /> Close
+                      </button>
+                    )}
+                  </div>
+                </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
